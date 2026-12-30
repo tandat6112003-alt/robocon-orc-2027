@@ -103,7 +103,7 @@
               Hệ 2 Robot Chuyên Biệt ORC Explorer 2026–2027 — Phiên Bản Easy-Build (Siêu Dễ Chế Tạo · Lắp Ráp ~1 Giờ · Onshape CAD)
             </h1>
             <p class="text-[11px] text-slate-400">
-              🏗 <strong class="text-amber-300">Robot 1 Easy-Build:</strong> Ray Bi Ngăn Kéo 300mm mua sẵn + Tay Gắp 2 Tầng 1 Ray + 4 Ngàm 1 File (10 STL) · 🎯 <strong class="text-sky-300">Robot 2 Easy-Build:</strong> 2 Tấm Hông Sandwich + 3 Lô Lớn &amp; 5 Nhông Mod-2 + Tấm Đỉnh Bắn 70° Liền Khối (17 STL)
+              🏗 <strong class="text-amber-300">Robot 1 ORC:</strong> 1 Trụ Thang Giữa + 2 Càng Đệm Xốp Trắng Ép Ngang 2 Khối (2× MG996R) · 🎯 <strong class="text-sky-300">Robot 2 ORC (6a4e):</strong> Khung Ống Trắng + 3 Lô Dây Đai Xanh + Phễu Mica 2 Chiều + 2 Bánh Đà Đối Xứng Ø76 (Đai GT2 1:5) Bắn Ngang 60°
             </p>
           </div>
         </div>
@@ -449,7 +449,7 @@
       <!-- 2. Robot 2 Specialist Easy-Build: 3-Roller/5-Gear Intake + Sandwich Plates + 14-Ball Basket + 4-Pocket Scoop + 70° Top Plate -->
       <div id="panel-robot2" class="glass rounded-xl p-3 space-y-2 border-l-4 border-l-sky-400/90 transition-opacity">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-400">2. Robot 2 — 3 Lô / 5 Nhông Mod-2 + Sandwich + Bắn 70°</h2>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-400">2. Robot 2 — 3 Lô Dây Đai · Phễu 2 Chiều · Dual Flywheel 60°</h2>
           <span id="lbl-intake-state" class="text-[11px] font-bold text-emerald-400">● CUỘN VÀO · 1803 RPM</span>
         </div>
         <!-- 3-State Intake Control (Forward / Reverse Unjam / Stop) + Rear Danpla Backing Board -->
@@ -3477,14 +3477,14 @@
       },
       r2: {
         robot: {
-          title: '🎯 Robot 2 Chuẩn Thực Chiến ORC (Mẫu 6a4e) — Khung Ống Trắng, 3 Lô Dây Đai & Bắn Đai 1 Cấp',
+          title: '🎯 Robot 2 Chuẩn Thực Chiến ORC (Mẫu 6a4e) — Dual Flywheel Ø76 (1:5) Bắn Ngang Hông Phải 60°',
           specTab: 'r2_ball', camY: 185, radius: 900, theta: 2.38, phi: 1.16,
           stepFile: 'exports/robot2_shooter/onshape_step/ORC_Robot2_Shooter_Stowed.step',
           lines: [
-            'Kích thước tổng thể: 336 × 346 × 308 mm (≤ 350 mm — 100% đạt luật ORC)',
-            'Khung hộp ống trắng Ø14 + khớp góc xanh lá/vàng + Khoang Mica trong suốt chứa 18 bóng!',
+            'Kích thước tổng thể: 336 × 346 × 310 mm (≤ 350 mm — 100% đạt luật ORC)',
+            'Khung hộp ống trắng Ø14 + khớp ống 3 chiều M4 + Phễu Mica dốc 2 chiều chứa 18 bóng (0% góc chết!)',
             'Cuộn bóng 3 tầng dây thun đỏ-cam kéo bằng dây curoa xanh (1× OH-GA25-370, 0 cần 5 bánh răng!)',
-            'Bộ bắn 1 bánh đà Ø88 kéo dây đai 1 cấp (1:4.5) bởi 2× OH-GA25-370 bắt pat chữ L siêu dễ tháo lắp!',
+            '2 Bánh đà đối xứng Ø76 (khe 61mm, hiệu suất 82%) kéo 2 dây đai GT2 độc lập 1:5 bởi 2× OH-GA25-370 — bắn ngang 60°!',
           ],
         },
         chassis: {
