@@ -301,6 +301,12 @@
       padding-left: max(8px, env(safe-area-inset-left)) !important;
       padding-right: max(8px, env(safe-area-inset-right)) !important;
       padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+      touch-action: none;
+    }
+    #touch-joy-zone, #touch-joy-base, #touch-action-pad, #touch-lift-bar {
+      touch-action: none !important;
+      -webkit-user-select: none;
+      user-select: none;
     }
     #fs-quick-bar { display: none; }
     body.is-game-fullscreen #fs-quick-bar {
@@ -498,7 +504,7 @@
             <div class="pointer-events-auto flex flex-col items-start gap-1.5">
               <button id="tb-autoface" class="touch-btn px-2.5 py-1 rounded-full bg-cyan-500/85 border border-cyan-200 text-slate-950 font-black text-[10px] shadow-lg backdrop-blur" title="Tự động xoay đầu robot theo hướng kéo cần lái">🧭 Tự xoay: BẬT</button>
             <div id="touch-joy-zone" class="pointer-events-auto relative w-[168px] h-[156px] sm:w-[190px] sm:h-[175px] flex items-end justify-start">
-              <div id="touch-joy-base" class="relative w-[124px] h-[124px] sm:w-[140px] sm:h-[140px] rounded-full bg-slate-950/55 border-2 border-cyan-400/55 shadow-2xl backdrop-blur-sm flex items-center justify-center transition-transform duration-75">
+              <div id="touch-joy-base" class="relative w-[124px] h-[124px] sm:w-[140px] sm:h-[140px] rounded-full bg-slate-950/55 border-2 border-cyan-400/55 shadow-2xl backdrop-blur-sm flex items-center justify-center">
                 <div class="absolute inset-3 rounded-full border border-dashed border-cyan-300/25 pointer-events-none"></div>
                 <span class="absolute top-1.5 text-[10px] text-cyan-300/60 font-bold pointer-events-none">▲</span>
                 <span class="absolute bottom-1.5 text-[10px] text-cyan-300/60 font-bold pointer-events-none">▼</span>
@@ -4590,7 +4596,7 @@
           state.p2.vx = -vx;
           state.p2.vz = -vz;
           state.p2.wz = wz;
-          if (state.mobileAutoFace && Math.abs(wz) < 0.05 && Math.hypot(vx, vz) > 0.22) {
+          if (state.mobileAutoFace && state.fieldCentric && Math.abs(wz) < 0.05 && Math.hypot(vx, vz) > 0.22) {
             const targetYaw = Math.atan2(vx, vz);
             let dY = targetYaw - state.p2.yaw;
             while (dY > Math.PI) dY -= Math.PI * 2;
@@ -4598,7 +4604,7 @@
             state.p2.wz = Math.max(-1, Math.min(1, dY * 3.2));
           }
         } else if (Math.abs(vx) > 0.004 || Math.abs(vz) > 0.004 || Math.abs(wz) > 0.004) {
-          if (state.mobileAutoFace && Math.abs(wz) < 0.05 && Math.hypot(vx, vz) > 0.22) {
+          if (state.mobileAutoFace && state.fieldCentric && Math.abs(wz) < 0.05 && Math.hypot(vx, vz) > 0.22) {
             const targetYaw = Math.atan2(-vx, -vz);
             let dY = targetYaw - state.robotPos.yaw;
             while (dY > Math.PI) dY -= Math.PI * 2;
@@ -6376,13 +6382,13 @@
           keysDown.add(e.code); syncKeyDrive();
         } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
           state.precisionDrive = true; syncManualHUD();
-        } else if (state.p2.active && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Comma','Period'].includes(e.code)) {
+        } else if ((state.multiMode === '2p' || state.multiMode === 'coop') && state.p2.active && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Comma','Period'].includes(e.code)) {
           e.preventDefault();
           keysDown.add(e.code);
           state.p2.vz = (keysDown.has('ArrowDown') ? 1 : 0) - (keysDown.has('ArrowUp') ? 1 : 0);
           state.p2.vx = (keysDown.has('ArrowRight') ? 1 : 0) - (keysDown.has('ArrowLeft') ? 1 : 0);
           state.p2.wz = (keysDown.has('Comma') ? 1 : 0) - (keysDown.has('Period') ? 1 : 0);
-        } else if (state.p2.active && e.code === 'Enter') {
+        } else if ((state.multiMode === '2p' || state.multiMode === 'coop') && state.p2.active && e.code === 'Enter') {
           e.preventDefault();
           if (state.p2.hopper > 0) {
             state.p2.hopper--;
@@ -6442,7 +6448,7 @@
       window.addEventListener('keyup', e => {
         if (keysDown.has(e.code)) {
           keysDown.delete(e.code); syncKeyDrive();
-          if (state.p2.active) {
+          if ((state.multiMode === '2p' || state.multiMode === 'coop') && state.p2.active) {
             state.p2.vz = (keysDown.has('ArrowDown') ? 1 : 0) - (keysDown.has('ArrowUp') ? 1 : 0);
             state.p2.vx = (keysDown.has('ArrowRight') ? 1 : 0) - (keysDown.has('ArrowLeft') ? 1 : 0);
             state.p2.wz = (keysDown.has('Comma') ? 1 : 0) - (keysDown.has('Period') ? 1 : 0);
@@ -8208,23 +8214,28 @@ const ICE_CFG = {
           e.stopPropagation();
           joyPtrId = e.pointerId;
           try { joyZone.setPointerCapture(e.pointerId); } catch(_) {}
-          const zr = joyZone.getBoundingClientRect();
-          const ox = Math.max(-12, Math.min(40, e.clientX - zr.left - 62));
-          const oy = Math.max(-40, Math.min(12, e.clientY - zr.bottom + 62));
-          if (joyBase) joyBase.style.transform = `translate(${ox}px, ${oy}px)`;
+          if (joyBase) joyBase.style.transform = 'translate(0px, 0px)';
           const br = joyBase.getBoundingClientRect();
-          joyCx = br.left + br.width * 0.5;
-          joyCy = br.top + br.height * 0.5;
-          joyMaxR = br.width * 0.36;
+          const baseCx = br.left + br.width * 0.5;
+          const baseCy = br.top + br.height * 0.5;
+          const ox = Math.max(-28, Math.min(36, e.clientX - baseCx));
+          const oy = Math.max(-36, Math.min(28, e.clientY - baseCy));
+          if (joyBase) joyBase.style.transform = `translate(${ox}px, ${oy}px)`;
+          joyCx = baseCx + ox;
+          joyCy = baseCy + oy;
+          joyMaxR = Math.max(36, br.width * 0.38);
           updateJoy(e.clientX, e.clientY);
         });
         joyZone?.addEventListener('pointermove', (e) => {
           if (e.pointerId !== joyPtrId) return;
           e.preventDefault();
+          e.stopPropagation();
           updateJoy(e.clientX, e.clientY);
         });
         joyZone?.addEventListener('pointerup', (e) => { if (e.pointerId === joyPtrId) resetJoy(); });
         joyZone?.addEventListener('pointercancel', (e) => { if (e.pointerId === joyPtrId) resetJoy(); });
+        joyZone?.addEventListener('lostpointercapture', () => { if (joyPtrId !== null) resetJoy(); });
+        window.addEventListener('blur', () => { if (joyPtrId !== null) resetJoy(); });
 
         // Right Thumb Hold-to-Rotate Buttons (↺ / ↻)
         const bindHold = (id, onDown, onUp) => {
@@ -8301,8 +8312,8 @@ const ICE_CFG = {
         // 4. Right-Thumb One-Tap Auto-Aim Assist (🎯 locks robot smoothly toward Central AI Core!)
         let mobileAutoAim = false;
         const tbAim = document.getElementById('tb-aim');
-        // Default Auto-Face ON when using touch pad on phones for effortless 1-thumb driving!
-        state.mobileAutoFace = ('ontouchstart' in window) || window.innerWidth <= 900;
+        // Default Auto-Face OFF so omnidirectional Mecanum strafing & reversing never spins unexpectedly!
+        state.mobileAutoFace = false;
         const tbAF = document.getElementById('tb-autoface');
         const syncAF = () => {
           if (!tbAF) return;
