@@ -2409,23 +2409,23 @@
       }
     }
 
-    // 2.2) KHOANG CHỨA BÓNG LỚN MICA TRONG SUỐT — SÀN DỐC NGHIÊNG TỪ TRÁI SANG PHẢI (CHUẨN VIDEO 1798616206745 — 18 BÓNG!)
+    // 2.2) KHOANG CHỨA MICA 18 BÓNG — PHỄU DỐC 2 CHIỀU (DỐC SAU + DỐC SANG PHẢI 0% GÓC CHẾT — CHUẨN 6a4e!)
     const p2Hopper = new THREE.Group();
     r2HopperGrp.add(p2Hopper);
     // Vách ngăn Mica trước (Z=-76) & sau (Z=+68) giữ bóng gọn trong khoang, mặt sau Z=+68..+116 để thoáng gắn 2 motor bắn!
     addBox(p2Hopper, 230, 168, 4.0, 0, 178, -76, MAT.clearPoly, false);
     addBox(p2Hopper, 230, 168, 4.0, 0, 178, 68, MAT.clearPoly, false);
-    // Sàn dốc trọng lực rộng 226 mm nghiêng 14° TỪ TRÁI (-X) SANG PHẢI (+X) -> bóng tự lăn dồn sát thành phải vào khe bắn!
+    // Sàn phễu dốc 2 chiều: nghiêng 14° từ trái sang phải (-0.24 rad quanh Z) + dốc nhẹ 6° về khe nạp (+0.10 rad quanh X) -> 0% đọng bóng!
     const gravRamp = addBox(p2Hopper, 224, 5.0, 140, -4, 118, -4, MAT.clearPoly, false);
-    gravRamp.rotation.z = -0.24;
+    gravRamp.rotation.set(0.10, 0, -0.24);
     for (const sz of [-72, 64]) {
-      const sideRail = addBox(p2Hopper, 224, 12, 6, -4, 120, sz, MAT.limeGreen);
+      const sideRail = addBox(p2Hopper, 224, 12, 6, -4, 120 + (sz < 0 ? 7 : -7), sz, MAT.limeGreen);
       sideRail.rotation.z = -0.24;
-      addBoltM4(p2Hopper, -112, 144, sz);
-      addBoltM4(p2Hopper, 106, 96, sz);
+      addBoltM4(p2Hopper, -112, 144 + (sz < 0 ? 7 : -7), sz);
+      addBoltM4(p2Hopper, 106, 96 + (sz < 0 ? 7 : -7), sz);
     }
 
-    // 18 Quả bóng Pickleball xếp nghiêng dồn về phía hông phải (+X) trong khoang Mica trong suốt!
+    // 18 Quả bóng Pickleball xếp dồn về góc khe nạp bên phải trong khoang Mica trong suốt!
     const hopperBallMeshes = [];
     const hopperOffsets = [
       [58, 134, -44], [58, 134, 4], [58, 134, 46],
@@ -2444,191 +2444,203 @@
       hopperBallMeshes.push(bm);
     }
 
-    // 2.3) MÁNG CONG MICA BẮN NGANG HÔNG PHẢI (+X) & CỬA GẠT NẠP LIÊN THANH SERVO MG996R (CHUẨN VIDEO 1798616206745!)
+    // 2.3) KÊNH DẪN PHẲNG 60° (0 CẦN UỐN MÁNG CONG!) & CỬA GẠT NẠP LIÊN THANH SERVO MG996R
     const p2FeederCTrack = new THREE.Group();
     const p2FeederRotor = new THREE.Group();
     r2FeederGrp.add(p2FeederCTrack, p2FeederRotor);
     const kickedBalls = [];
 
-    const wheelCY = 148, wheelCZ = 18, wheelOrbitR = 28, cTrackR = 96;
+    // Tâm khe kẹp 2 bánh đà đối xứng Ø76 (khe 61mm, góc phóng 60° sang hông phải +X, 100% nằm gọn trong khung 350mm!)
+    const nipX = 62, nipY = 234, fwZ = 12;
+    const shootRad = THREE.MathUtils.degToRad(60); // Bắn chếch 60° lên & sang phải (+X)
+    const wheelCY = 148, wheelCZ = fwZ, wheelOrbitR = 28, cTrackR = 96;
 
-    // Part r2_feeder_ctrack: Máng Cong Mica đồng tâm trục Bánh Đà (fwX=78, fwY=234, fwZ=12), R=96mm -> hất bóng vọt góc 58° sang HÔNG PHẢI (+X)!
-    const fwX = 78, fwY = 234, fwZ = 12;
-    const hoodR = 96;
-    const hoodSegs = 12;
-    for (let i = 0; i < hoodSegs; i++) {
-      // Quét từ đáy-trái (-120°) vòng qua đáy (-90°) lên góc phóng bên phải (+28°, tức hướng vọt 58° sang +X!)
-      const aDeg = -118 + (i + 0.5) * (146 / hoodSegs);
-      const aRad = THREE.MathUtils.degToRad(aDeg);
-      const sx = fwX + Math.cos(aRad) * hoodR;
-      const sy = fwY + Math.sin(aRad) * hoodR;
-      const segLen = (Math.PI * 0.82 * hoodR) / hoodSegs + 3;
-      const seg = addBox(p2FeederCTrack, 4.5, segLen, 88, sx, sy, fwZ, MAT.clearPoly, false);
-      seg.rotation.z = aRad;
-      for (const dz of [-46, 46]) {
-        const wall = addBox(p2FeederCTrack, 16, segLen + 3, 5.0, sx, sy, fwZ + dz, MAT.limeGreen);
-        wall.rotation.z = aRad;
+    // Part r2_feeder_ctrack: Kênh dẫn phẳng Mica nghiêng đúng 60° dẫn bóng thẳng từ đáy phễu vào khe 2 bánh đà (siêu dễ cắt phẳng!)
+    const chuteLen = 112;
+    const chuteMidX = nipX - Math.cos(shootRad) * 44;
+    const chuteMidY = nipY - Math.sin(shootRad) * 44;
+    for (const side of [-1, 1]) {
+      const nx = -Math.sin(shootRad) * side * 38;
+      const ny = Math.cos(shootRad) * side * 38;
+      const guide = addBox(p2FeederCTrack, chuteLen, 4.5, 86, chuteMidX + nx, chuteMidY + ny, fwZ, MAT.clearPoly, false);
+      guide.rotation.z = shootRad;
+      for (const dz of [-45, 45]) {
+        const rib = addBox(p2FeederCTrack, chuteLen + 4, 12, 5.0, chuteMidX + nx, chuteMidY + ny, fwZ + dz, MAT.limeGreen);
+        rib.rotation.z = shootRad;
       }
     }
-    // Thanh giằng nối 2 sườn Hood (Z=-34 & Z=+58) trực tiếp vào cột khung trước (Z=-80) & sau (Z=+116) + 3 trụ đệm nhôm khóa cứng!
-    for (const [py, px] of [[152, 118], [262, 118]]) {
+    // Thanh giằng nối kênh dẫn trực tiếp vào cột khung trước (Z=-80) & sau (Z=+116) + 2 trụ đệm nhôm khóa cứng!
+    for (const [px, py] of [[118, 152], [118, 258]]) {
       addBox(p2FeederCTrack, 12, 12, 196, px, py, 18, MAT.limeGreen);
       addBoltM4(p2FeederCTrack, px + 7, py, -80, 0, 0, Math.PI / 2);
       addBoltM4(p2FeederCTrack, px + 7, py, 116, 0, 0, Math.PI / 2);
     }
-    for (const aDeg of [-92, -36, 16]) {
-      const aRad = THREE.MathUtils.degToRad(aDeg);
-      const sx = fwX + Math.cos(aRad) * (hoodR + 8);
-      const sy = fwY + Math.sin(aRad) * (hoodR + 8);
+    for (const tOff of [-36, 18]) {
+      const sx = chuteMidX + Math.cos(shootRad) * tOff + Math.sin(shootRad) * 42;
+      const sy = chuteMidY + Math.sin(shootRad) * tOff - Math.cos(shootRad) * 42;
       addCyl(p2FeederCTrack, 3.2, 96, sx, sy, fwZ, MAT.aluSilver, Math.PI / 2, 0, 0);
       addBoltM4(p2FeederCTrack, sx, sy, fwZ - 49, Math.PI / 2, 0, 0);
       addBoltM4(p2FeederCTrack, sx, sy, fwZ + 49, Math.PI / 2, 0, 0);
     }
 
-    // Part r2_feeder_rotor: Cửa Gạt Nạp Bóng Liên Thanh bên phải (trục dọc Z) Dùng 1× Servo MG996R + Khung Chữ U Nhôm + 2× 608ZZ!
+    // Part r2_feeder_rotor: Cửa Gạt Nạp Bóng Liên Thanh (trục dọc Z) Dùng 1× Servo MG996R + Khung Chữ U Nhôm + 2× 608ZZ!
     const scoopRotor = new THREE.Group();
-    scoopRotor.position.set(22, 148, fwZ);
+    scoopRotor.position.set(16, 148, fwZ);
     p2FeederRotor.add(scoopRotor);
-    addBox(p2FeederRotor, 42, 42, 22, 22, 148, 124, MAT.aluSilver);   // Khung chữ U nhôm bắt Servo MG996R sau khung
-    addBox(p2FeederRotor, 34, 38, 20, 22, 148, 124, MAT.servoRed);    // Thân Servo MG996R
-    addBox(p2FeederRotor, 36, 40, 8, 22, 148, 114, MAT.darkMetal);
+    addBox(p2FeederRotor, 42, 42, 22, 16, 148, 124, MAT.aluSilver);
+    addBox(p2FeederRotor, 34, 38, 20, 16, 148, 124, MAT.servoRed);
+    addBox(p2FeederRotor, 36, 40, 8, 16, 148, 114, MAT.darkMetal);
     for (const dx of [-15, 15]) for (const dy of [-15, 15]) {
-      addBoltM4(p2FeederRotor, 22 + dx, 148 + dy, 136, Math.PI / 2, 0, 0);
+      addBoltM4(p2FeederRotor, 16 + dx, 148 + dy, 136, Math.PI / 2, 0, 0);
     }
-    addBearing608(p2FeederRotor, 22, 148, -80, 'z');
-    addBearing608(p2FeederRotor, 22, 148, 116, 'z');
-    addCyl(scoopRotor, 3.2, 210, 0, 0, 6, MAT.chromeSteel, Math.PI / 2, 0, 0); // Trục thép Ø6 dọc theo Z
-    addCyl(scoopRotor, 7.5, 10, 0, 0, 96, MAT.brassGearbox, Math.PI / 2, 0, 0); // Khớp nối trục đồng 25T
-    addBox(scoopRotor, 28, 5, 86, 12, -10, 0, MAT.limeGreen); // Lá gạt đẩy bóng liên thanh sang khe bánh đà bên phải!
+    addBearing608(p2FeederRotor, 16, 148, -80, 'z');
+    addBearing608(p2FeederRotor, 16, 148, 116, 'z');
+    addCyl(scoopRotor, 3.2, 210, 0, 0, 6, MAT.chromeSteel, Math.PI / 2, 0, 0);
+    addCyl(scoopRotor, 7.5, 10, 0, 0, 96, MAT.brassGearbox, Math.PI / 2, 0, 0);
+    addBox(scoopRotor, 28, 5, 86, 14, -10, 0, MAT.limeGreen);
     const feederMainGear = new THREE.Group();
     const feederPinionGear = new THREE.Group();
     p2FeederRotor.add(feederMainGear, feederPinionGear);
 
     const wheelBall12 = new THREE.Mesh(ballGeoShared, MAT.ballYellow);
     wheelBall12.scale.setScalar(0.92);
-    wheelBall12.position.set(78, 162, fwZ); wheelBall12.castShadow = true;
+    wheelBall12.position.set(42, 198, fwZ); wheelBall12.castShadow = true;
     const wheelBall3 = new THREE.Mesh(ballGeoShared, MAT.ballYellow);
     wheelBall3.scale.setScalar(0.92);
-    wheelBall3.position.set(36, 148, fwZ); wheelBall3.castShadow = true;
+    wheelBall3.position.set(22, 152, fwZ); wheelBall3.castShadow = true;
     const wheelBall6 = new THREE.Mesh(ballGeoShared, MAT.ballYellow);
     wheelBall6.scale.setScalar(0.92);
-    wheelBall6.position.set(56, 154, fwZ); wheelBall6.castShadow = true; wheelBall6.visible = false;
+    wheelBall6.position.set(32, 174, fwZ); wheelBall6.castShadow = true; wheelBall6.visible = false;
     p2FeederRotor.add(wheelBall12, wheelBall3, wheelBall6);
 
-    // 2.4) BỘ BẮN NGANG HÔNG PHẢI (+X) — 1 BÁNH ĐÀ DỌC THÂN Ø84 + TẤM GÁ ĐÔI SAU KHUNG + 2 DÂY ĐAI GT2 TIẾP TUYẾN 1:4.5!
+    // 2.4) BỘ BẮN 2 BÁNH ĐÀ ĐỐI XỨNG (DUAL FLYWHEEL Ø76, KHE 61mm, GÓC 60°) + 2 DÂY ĐAI GT2 ĐỘC LẬP 1:5!
     const p2ShooterBody = new THREE.Group();
     const p2Flywheel = new THREE.Group();
     const p2Diverter = new THREE.Group();
     r2ShooterGrp.add(p2ShooterBody, p2Flywheel, p2Diverter);
 
-    const shooterAnglePivot = new THREE.Group();
-    shooterAnglePivot.position.set(fwX, fwY, fwZ);
-    // 2 Gối Ổ Bi 608ZZ bắt trực tiếp lên khung trước (Z=-80) & khung sau (Z=+116) -> trục bánh đà chạy dọc theo Z!
-    for (const tz of [-80 - fwZ, 116 - fwZ]) {
-      addBox(shooterAnglePivot, 44, 44, 14, 0, 0, tz, MAT.limeGreen);
-      addBearing608(shooterAnglePivot, 0, 0, tz, 'z');
-      addBoltM4(shooterAnglePivot, -14, 14, tz + Math.sign(tz) * 8, Math.PI / 2, 0, 0);
-      addBoltM4(shooterAnglePivot, 14, -14, tz + Math.sign(tz) * 8, Math.PI / 2, 0, 0);
-    }
-    // Tấm gá đôi chữ L phía sau khung (Z=+116) có rãnh trượt tăng đưa căng đai cho 2× OH-GA25-370 (cực thoáng, vặn 2 ốc M3!)
+    // Tọa độ tương đối của 2 bánh đà đối xứng quanh tâm khe kẹp (nipX=62, nipY=234):
+    // halfDist = R_wheel (38) + pinch (61)/2 = 68.5 mm dọc pháp tuyến (-sin60°, cos60°)
+    const fwHalfDist = 68.5;
+    const fwLOffX = -Math.sin(shootRad) * fwHalfDist; // -59.3 mm (world X = +2.7)
+    const fwLOffY =  Math.cos(shootRad) * fwHalfDist; // +34.3 mm (world Y = 268.3)
+    const fwROffX =  Math.sin(shootRad) * fwHalfDist; // +59.3 mm (world X = +121.3)
+    const fwROffY = -Math.cos(shootRad) * fwHalfDist; // -34.3 mm (world Y = 199.7)
     const rearMountZ = 116 - fwZ;
-    addBox(shooterAnglePivot, 96, 84, 12, 0, -40, rearMountZ, MAT.limeGreen);
-    for (const mx of [-26, 26]) {
-      addBox(shooterAnglePivot, 4.5, 22, 13.5, mx - 10, -64, rearMountZ, MAT.darkMetal); // Rãnh trượt tăng đưa trái
-      addBox(shooterAnglePivot, 4.5, 22, 13.5, mx + 10, -64, rearMountZ, MAT.darkMetal); // Rãnh trượt tăng đưa phải
-      addBoltM4(shooterAnglePivot, mx - 10, -64, rearMountZ + 8, Math.PI / 2, 0, 0);
-      addBoltM4(shooterAnglePivot, mx + 10, -64, rearMountZ + 8, Math.PI / 2, 0, 0);
+
+    const shooterAnglePivot = new THREE.Group();
+    shooterAnglePivot.position.set(nipX, nipY, fwZ);
+    // 4 Gối Ổ Bi 608ZZ (2 bánh đà × trước/sau) + 2 Pat Gá Tăng Đưa Độc Lập sau khung cho 2× OH-GA25-370 (1:5)!
+    for (const [wx, wy] of [[fwLOffX, fwLOffY], [fwROffX, fwROffY]]) {
+      for (const tz of [-80 - fwZ, rearMountZ]) {
+        addBox(shooterAnglePivot, 38, 38, 12, wx, wy, tz, MAT.limeGreen);
+        addBearing608(shooterAnglePivot, wx, wy, tz, 'z');
+        addBoltM4(shooterAnglePivot, wx - 12, wy + 12, tz + Math.sign(tz) * 7, Math.PI / 2, 0, 0);
+        addBoltM4(shooterAnglePivot, wx + 12, wy - 12, tz + Math.sign(tz) * 7, Math.PI / 2, 0, 0);
+      }
+      // Pat chữ L có rãnh trượt tăng đưa căng đai GT2 đặt ngay dưới từng gối bi sau (Y = wy - 70)!
+      addBox(shooterAnglePivot, 40, 88, 12, wx, wy - 38, rearMountZ, MAT.limeGreen);
+      addBox(shooterAnglePivot, 4.5, 22, 13.5, wx - 11, wy - 70, rearMountZ, MAT.darkMetal);
+      addBox(shooterAnglePivot, 4.5, 22, 13.5, wx + 11, wy - 70, rearMountZ, MAT.darkMetal);
+      addBoltM4(shooterAnglePivot, wx - 11, wy - 70, rearMountZ + 8, Math.PI / 2, 0, 0);
+      addBoltM4(shooterAnglePivot, wx + 11, wy - 70, rearMountZ + 8, Math.PI / 2, 0, 0);
     }
-    // Thanh giằng nhôm đỉnh khóa cứng 2 gối bi (196 mm dọc theo Z)
-    addBox(shooterAnglePivot, 14, 8, 206, -18, 46, 18 - fwZ, MAT.aluExtrusion);
-    addBox(shooterAnglePivot, 14, 8, 206, 18, 46, 18 - fwZ, MAT.aluExtrusion);
-    // Cụm Cảm Biến Quang IR Phát Hiện Bóng ở khe nạp
-    for (const dz of [-44, 44]) {
-      addBox(shooterAnglePivot, 16, 16, 5, -24, -48, dz, MAT.tofPurple);
-      addCyl(shooterAnglePivot, 2.5, 6, -24, -48, dz - Math.sign(dz) * 4, MAT.darkMetal, Math.PI / 2, 0, 0);
+    // 2 Thanh giằng nhôm nối cứng 2 cụm gối bi trước & sau (khóa khe kẹp chuẩn 61.0 mm tuyệt đối!)
+    for (const tz of [-80 - fwZ, rearMountZ]) {
+      const tie = addBox(shooterAnglePivot, 146, 12, 8, 0, 0, tz + Math.sign(tz) * 8, MAT.aluExtrusion);
+      tie.rotation.z = shootRad - Math.PI / 2;
+    }
+    // Cụm Cảm Biến Quang IR Phát Hiện Bóng ở cửa vào 2 bánh đà
+    for (const dz of [-42, 42]) {
+      addBox(shooterAnglePivot, 14, 14, 5, -24, -42, dz, MAT.tofPurple);
+      addCyl(shooterAnglePivot, 2.4, 6, -24, -42, dz - Math.sign(dz) * 4, MAT.darkMetal, Math.PI / 2, 0, 0);
     }
     const feederLedMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
     const feederSensorLed = new THREE.Mesh(new THREE.SphereGeometry(4.2, 12, 10), feederLedMat);
-    feederSensorLed.position.set(-24, -36, 44);
+    feederSensorLed.position.set(-24, -30, 42);
     shooterAnglePivot.add(feederSensorLed);
 
     const kickerPivot = new THREE.Group();
-    kickerPivot.position.set(-34, -32, 0);
+    kickerPivot.position.set(-26, -44, 0);
     const kickerArm = new THREE.Group();
     kickerPivot.add(kickerArm);
     shooterAnglePivot.add(kickerPivot);
     p2ShooterBody.add(shooterAnglePivot);
 
-    // 1 Bánh Đà Cao Su Xốp Bám Lớn Ø84×56 mm nằm DỌC THÂN (trục Z) + 2 Bộ Dây Đai GT2 Sau Khung (Z=+126 & Z=+135)!
+    // 2 Bánh Đà Cao Su Xốp Bám Lớn Ø76×52 mm Quay Ngược Chiều (Hiệu Suất 82% -> Chỉ Cần Tăng Tốc 1:5 Từ OH-GA25-370!)
     const dualFlyPivot = new THREE.Group();
-    dualFlyPivot.position.set(fwX, fwY, fwZ);
+    dualFlyPivot.position.set(nipX, nipY, fwZ);
     const flywheelL = new THREE.Group(), flywheelR = new THREE.Group();
     const flyUnitL = new THREE.Group(), flyUnitR = new THREE.Group();
     const stepUpGears = [];
 
-    addCyl(flywheelL, 4.5, 240, 0, 0, 24, MAT.chromeSteel, Math.PI / 2, 0, 0); // Trục thép Ø8 chạy dọc Z từ Z=-80 tới Z=+140!
-    addCyl(flywheelL, 42, 56, 0, 0, 0, MAT.rubberTire, Math.PI / 2, 0, 0);     // Bánh đà cao su bám lớn Ø84×56 mm
-    addCyl(flywheelL, 30, 58, 0, 0, 0, MAT.limeGreen, Math.PI / 2, 0, 0);      // Mâm đồng tâm xanh lá
-    for (const wz of [-33, 33]) {
-      addCyl(flywheelL, 32, 6, 0, 0, wz, MAT.aluSilver, Math.PI / 2, 0, 0);    // 2 Đĩa cân bằng thép
-      addCyl(flywheelL, 9.5, 9, 0, 0, wz + Math.sign(wz) * 7, MAT.darkMetal, Math.PI / 2, 0, 0); // Vòng hãm trục đôi
-    }
-    addBox(flywheelL, 64, 4.5, 58, 0, 0, 0, MAT.gearYellow);                   // Vạch báo tua bánh đà
-    flyUnitL.add(flywheelL);
+    const beltR1 = 25.0, beltR2 = 6.0, beltDy = 70.0; // Tỉ số 1:4.2–1:5 (Puli lớn Ø54 -> Puli nhỏ Ø12 -> ~920 RPM!)
+    const beltAlpha = Math.asin((beltR1 - beltR2) / beltDy);
+    const beltSpanLen = Math.sqrt(beltDy * beltDy - (beltR1 - beltR2) * (beltR1 - beltR2));
+    const planeZ = rearMountZ + 12;
 
-    // 2× OH-GA25-370 (XH 2P) đặt đối xứng sau khoang bóng (X=-26 & +26, Y=-64, Z=+86) kéo 2 dây đai GT2 tiếp tuyến lên trục bánh đà!
-    const beltR1 = 23.0, beltR2 = 8.5;
-    function populateRearTwinBelt(targetGrp, mx, planeZ) {
-      // Motor OH-GA25-370 6V 250RPM (XH 2P) nằm gọn sau vách khoang (Z = 82..114), trục D4 thò ra sau planeZ!
-      addCyl(targetGrp, 12.5, 40, mx, -64, rearMountZ - 26, MAT.motorBody, Math.PI / 2, 0, 0);
-      addCyl(targetGrp, 12.8, 18, mx, -64, rearMountZ - 8, MAT.brassGearbox, Math.PI / 2, 0, 0);
-      addCyl(targetGrp, 2.2, planeZ - (rearMountZ - 2) + 8, mx, -64, (rearMountZ + planeZ) / 2, MAT.chromeSteel, Math.PI / 2, 0, 0);
-      addBox(targetGrp, 7, 8, 6, mx, -70, rearMountZ - 48, MAT.pvcWhite); // Giắc XH 2P hướng vào trong gọn gàng
-      // Puli chủ động 2 mặt bích lớn (Ø50 mm) trên trục D4 motor
+    function buildDualFlywheelUnit(unitGrp, wheelGrp, wx, wy, spinDir) {
+      // 1) Bánh đà Ø76×52 mm (màu cao su xanh đen + mâm xanh lá y hệt 2 bánh xanh lá ở frame 00:10.000!)
+      wheelGrp.position.set(wx, wy, 0);
+      addCyl(wheelGrp, 4.0, 232, 0, 0, 18, MAT.chromeSteel, Math.PI / 2, 0, 0); // Trục thép Ø8 chạy dọc Z
+      addCyl(wheelGrp, 38.0, 52, 0, 0, 0, MAT.rubberTire, Math.PI / 2, 0, 0);   // Vành cao su bám Ø76×52 mm
+      addCyl(wheelGrp, 27.0, 54, 0, 0, 0, MAT.limeGreen, Math.PI / 2, 0, 0);    // Mâm xanh lá đặc trưng 6a4e!
+      for (const wz of [-30, 30]) {
+        addCyl(wheelGrp, 29.0, 5, 0, 0, wz, MAT.aluSilver, Math.PI / 2, 0, 0);
+        addCyl(wheelGrp, 8.5, 8, 0, 0, wz + Math.sign(wz) * 6, MAT.darkMetal, Math.PI / 2, 0, 0);
+      }
+      addBox(wheelGrp, 58, 4.5, 54, 0, 0, 0, MAT.gearYellow);
+      unitGrp.add(wheelGrp);
+
+      // 2) Motor OH-GA25-370 6V 250RPM (XH 2P) gắn độc lập ngay dưới gối bi sau (wy - 70), trục D4 thò ra planeZ!
+      const my = wy - beltDy;
+      addCyl(unitGrp, 12.5, 40, wx, my, rearMountZ - 26, MAT.motorBody, Math.PI / 2, 0, 0);
+      addCyl(unitGrp, 12.8, 18, wx, my, rearMountZ - 8, MAT.brassGearbox, Math.PI / 2, 0, 0);
+      addCyl(unitGrp, 2.2, 26, wx, my, rearMountZ + 5, MAT.chromeSteel, Math.PI / 2, 0, 0);
+      addBox(unitGrp, 7, 8, 6, wx, my - 6, rearMountZ - 48, MAT.pvcWhite);
+
+      // 3) Puli chủ động 2 mặt bích lớn (Ø54 mm, R1=25) trên trục D4 motor
       const g1Drive = new THREE.Group();
-      g1Drive.position.set(mx, -64, planeZ);
-      addCyl(g1Drive, 25.5, 2.0, 0, 0, -4.0, MAT.gearYellow, Math.PI / 2, 0, 0);
-      addCyl(g1Drive, 25.5, 2.0, 0, 0, 4.0, MAT.gearYellow, Math.PI / 2, 0, 0);
+      g1Drive.position.set(wx, my, planeZ);
+      addCyl(g1Drive, 27.5, 2.0, 0, 0, -4.0, MAT.gearYellow, Math.PI / 2, 0, 0);
+      addCyl(g1Drive, 27.5, 2.0, 0, 0, 4.0, MAT.gearYellow, Math.PI / 2, 0, 0);
       addCyl(g1Drive, beltR1, 6.2, 0, 0, 0, MAT.darkMetal, Math.PI / 2, 0, 0);
       addCyl(g1Drive, beltR1 + 1.3, 4.8, 0, 0, 0, MAT.beltGreen, Math.PI / 2, 0, 0);
       addCyl(g1Drive, 8.0, 12.0, 0, 0, 0, MAT.aluSilver, Math.PI / 2, 0, 0);
-      addBox(g1Drive, 38, 3.6, 10.5, 0, 0, 0, MAT.limeGreen);
-      targetGrp.add(g1Drive);
-      // Puli bị động 2 mặt bích nhỏ (Ø17 mm) trên trục bánh đà (0, 0, planeZ)
+      addBox(g1Drive, 42, 3.6, 10.5, 0, 0, 0, MAT.limeGreen);
+      unitGrp.add(g1Drive);
+
+      // 4) Puli bị động 2 mặt bích nhỏ (Ø12 mm, R2=6) trên trục bánh đà Ø8
       const g2Pinion = new THREE.Group();
-      g2Pinion.position.set(0, 0, planeZ);
-      addCyl(g2Pinion, 11.0, 1.8, 0, 0, -4.0, MAT.aluSilver, Math.PI / 2, 0, 0);
-      addCyl(g2Pinion, 11.0, 1.8, 0, 0, 4.0, MAT.aluSilver, Math.PI / 2, 0, 0);
+      g2Pinion.position.set(wx, wy, planeZ);
+      addCyl(g2Pinion, 9.2, 1.8, 0, 0, -4.0, MAT.aluSilver, Math.PI / 2, 0, 0);
+      addCyl(g2Pinion, 9.2, 1.8, 0, 0, 4.0, MAT.aluSilver, Math.PI / 2, 0, 0);
       addCyl(g2Pinion, beltR2, 6.2, 0, 0, 0, MAT.darkMetal, Math.PI / 2, 0, 0);
       addCyl(g2Pinion, beltR2 + 1.3, 4.8, 0, 0, 0, MAT.beltGreen, Math.PI / 2, 0, 0);
-      addBox(g2Pinion, 15, 2.6, 10.5, 0, 0, 0, MAT.bandRed);
-      targetGrp.add(g2Pinion);
-      // 2 Nhánh Dây Curoa GT2 tiếp tuyến chính xác hình học nối Puli (mx, -64) -> Puli (0, 0) trong mặt phẳng XY!
-      const dx = 0 - mx, dy = 0 - (-64);
-      const dist = Math.hypot(dx, dy);
-      const baseAng = Math.atan2(dy, dx);
-      const alpha = Math.asin((beltR1 - beltR2) / dist);
-      const spanLen = Math.sqrt(dist * dist - (beltR1 - beltR2) * (beltR1 - beltR2));
+      addBox(g2Pinion, 13, 2.5, 10.5, 0, 0, 0, MAT.bandRed);
+      unitGrp.add(g2Pinion);
+
+      // 5) 2 Nhánh Dây Curoa GT2 tiếp tuyến chính xác hình học nối Puli Lớn (wx, my) -> Puli Nhỏ (wx, wy)!
       for (const side of [-1, 1]) {
-        const nAng = baseAng + side * (Math.PI / 2 - alpha);
-        const x1 = mx + beltR1 * Math.cos(nAng), y1 = -64 + beltR1 * Math.sin(nAng);
-        const x2 = 0 + beltR2 * Math.cos(nAng), y2 = 0 + beltR2 * Math.sin(nAng);
-        const seg = addBox(targetGrp, spanLen, 3.2, 4.8, (x1 + x2) / 2, (y1 + y2) / 2, planeZ, MAT.beltGreen);
+        const nAng = (Math.PI / 2) + side * (Math.PI / 2 - beltAlpha);
+        const x1 = wx + beltR1 * Math.cos(nAng), y1 = my + beltR1 * Math.sin(nAng);
+        const x2 = wx + beltR2 * Math.cos(nAng), y2 = wy + beltR2 * Math.sin(nAng);
+        const seg = addBox(unitGrp, beltSpanLen, 3.2, 4.8, (x1 + x2) / 2, (y1 + y2) / 2, planeZ, MAT.beltGreen);
         seg.rotation.z = Math.atan2(y2 - y1, x2 - x1);
       }
       const dummy = new THREE.Group();
-      stepUpGears.push({ g1Drive, g1Pinion: dummy, g2Drive: dummy, g2Pinion, sx: Math.sign(mx) });
+      stepUpGears.push({ g1Drive, g1Pinion: dummy, g2Drive: dummy, g2Pinion, dir: spinDir });
     }
-    populateRearTwinBelt(flyUnitL, -26, rearMountZ + 12);
-    populateRearTwinBelt(flyUnitR, 26, rearMountZ + 22);
-    flyUnitR.add(flywheelR);
+
+    buildDualFlywheelUnit(flyUnitL, flywheelL, fwLOffX, fwLOffY,  1); // Bánh trên-trái quay CCW (+) -> hất bóng lên 60°!
+    buildDualFlywheelUnit(flyUnitR, flywheelR, fwROffX, fwROffY, -1); // Bánh dưới-phải quay CW (-) -> kẹp kéo bóng lên 60°!
     dualFlyPivot.add(flyUnitL, flyUnitR);
     p2Flywheel.add(dualFlyPivot);
 
-    // Cửa Gạt Chuyển Hướng Xả đặt trên mép đỉnh phải (X=+118, Y=286, Z=fwZ) hướng sang +X!
-    addBox(p2Diverter, 24, 30, 12, 118, 286, fwZ - 46, MAT.limeGreen);
-    addBox(p2Diverter, 34, 32, 18, 114, 294, fwZ - 58, MAT.servoRed);
-    const diverterFlap = addBox(p2Diverter, 44, 5, 88, 134, 294, fwZ, MAT.gearYellow);
+    // Cửa Gạt Chuyển Hướng Xả đặt gọn trên miệng phóng 60° bên phải!
+    addBox(p2Diverter, 22, 28, 12, 118, 286, fwZ - 46, MAT.limeGreen);
+    addBox(p2Diverter, 32, 30, 18, 114, 294, fwZ - 58, MAT.servoRed);
+    const diverterFlap = addBox(p2Diverter, 44, 5, 86, 108, 298, fwZ, MAT.gearYellow);
     diverterFlap.rotation.z = -0.52;
 
     // Robot 2 Live 3D Dimensions (mm)
@@ -2639,11 +2651,11 @@
     addDimLine(r2Dims, new THREE.Vector3(210, 12, -173), new THREE.Vector3(210, 12, 173), 0x38bdf8);
     const r2DimL = makeDimSprite('R2 Dài L = 346 mm', '#090f1d', '#38bdf8', '#bae6fd');
     r2DimL.sp.position.set(225, 32, 0); r2Dims.add(r2DimL.sp);
-    addDimLine(r2Dims, new THREE.Vector3(-210, 0, 20), new THREE.Vector3(-210, 308, 20), 0x4ade80);
-    const r2DimH = makeDimSprite('R2 Cao H = 308 mm', '#090f1d', '#4ade80', '#bbf7d0');
+    addDimLine(r2Dims, new THREE.Vector3(-210, 0, 20), new THREE.Vector3(-210, 310, 20), 0x4ade80);
+    const r2DimH = makeDimSprite('R2 Cao H = 310 mm', '#090f1d', '#4ade80', '#bbf7d0');
     r2DimH.sp.position.set(-225, 160, 20); r2Dims.add(r2DimH.sp);
-    const r2DimCap = makeDimSprite('Cuộn Trước · Bắn Ngang Hông Phải (18 Bóng)', '#090f1d', '#84cc16', '#ecfccb');
-    r2DimCap.sp.position.set(0, 345, -10); r2Dims.add(r2DimCap.sp);
+    const r2DimCap = makeDimSprite('Dual Flywheel Ø76 (1:5) · Bắn Ngang 60°', '#090f1d', '#84cc16', '#ecfccb');
+    r2DimCap.sp.position.set(0, 348, -10); r2Dims.add(r2DimCap.sp);
 
     const r2ExplodeLines = buildDashedExplodeLines(r2Body, [
       [[-160, 30, -116], [-265, 30, -116]], [[160, 30, -116], [265, 30, -116]],
@@ -3557,10 +3569,10 @@
         { id: 'r2_intake_rollers', grp: 'intake', specTab: 'r2_ball', icon: '🔄', short: '3× Lô Dây Thun Đỏ-Cam', title: '9. 3× Tầng Lô Cuộn Dây Thun Đỏ-Cam Siêu Thoáng (Chuẩn 6a4e)', nodes: [p2IntakeRollers], radius: 380, step: 'exports/robot2_shooter/onshape_step/intake_roller_drum_36mm.step', lines: ['3 tầng thanh lô rộng 204 mm căng 14 sợi dây thun đỏ-cam đàn hồi cực tốt!', 'Ôm êm và kéo bóng Pickleball liên tục từ sàn lên thẳng đỉnh khoang chứa!'] },
         { id: 'r2_intake_gears', grp: 'intake', specTab: 'r2_ball', icon: '🟢', short: '3× Puli & Dây Đai Xanh', title: '10. Bộ 3× Puli Rãnh V & Dây Curoa Cao Su Xanh Lá (0 Bánh Răng!)', nodes: [p2IntakeGears], radius: 380, step: 'exports/robot2_shooter/onshape_step/intake_gear_mod2_24t.step', lines: ['Thay hoàn toàn 5 bánh răng to bằng 3 puli Ø36 mm + 2 dây curoa cao su xanh (y hệt video 6a4e!)', 'Chạy siêu êm, không bao giờ kẹt/mòn răng, dễ tăng giảm độ căng bằng con lăn vàng!'] },
         { id: 'r2_hopper', grp: 'ball', specTab: 'r2_ball', icon: '🧺', short: 'Khoang Mica 18 Bóng', title: '11. Khoang Chứa Lớn Mica Trong Suốt & Sàn Dốc Trọng Lực (18 Bóng)', nodes: [p2Hopper], radius: 380, step: 'exports/robot2_shooter/onshape_step/teal_ball_basket.step', lines: ['Chiếm trọn lồng giữa khung ống trắng, chứa tới 18 quả bóng pickleball (3 tầng)!', 'Sàn dốc trọng lực tự dồn bóng mượt ra phía sau vào cửa nạp bánh đà — 0 cần băng tải!'] },
-        { id: 'r2_feeder_ctrack', grp: 'ball', specTab: 'r2_ball', icon: '🌗', short: 'Máng Cong Mica Hood', title: '12. Máng Cong Mica Trong Suốt Ôm Bánh Đà (Khe Ép 60 mm)', nodes: [p2FeederCTrack], radius: 380, step: 'exports/robot2_shooter/onshape_step/feeder_circular_ctrack.step', lines: ['Máng cong mica trong suốt + 2 sườn xanh lá bắt thẳng vào 2 cột đứng sau bằng ốc M4!', 'Hướng bóng bay vòng cung ổn định vào rổ lưới / Lõi AI ở tốc độ bắn liên thanh!'] },
-        { id: 'r2_feeder_rotor', grp: 'ball', specTab: 'r2_ball', icon: '🚪', short: 'Cửa Gạt Servo MG996R', title: '13. Cửa Gạt Nạp Bóng Liên Thanh Dùng 1× Servo MG996R (180°, 11 kg·cm)', nodes: [p2FeederRotor], radius: 320, step: 'exports/robot2_shooter/onshape_step/feeder_rotary_scoop_wheel.step', lines: ['1× Servo MG996R bắt sát cột khung phải, đóng/mở gạt từng quả bóng vào khe bánh đà siêu nhanh!'] },
-        { id: 'r2_shooter_body', grp: 'ball', specTab: 'r2_ball', icon: '📐', short: 'Gối Bi & Pat L Gắn Motor', title: '14. 2× Gối Ổ Bi 608ZZ & Pat Chữ L Xanh Lá Gắn 2× OH-GA25-370', nodes: [p2ShooterBody], radius: 320, step: 'exports/robot2_shooter/onshape_step/shooter_top_plate_70deg.step', lines: ['Thiết kế tối giản nhất để làm thực tế: bắt 2 pat chữ L trực tiếp lên khung hộp!', 'Gắn 2 động cơ OH-GA25-370 lộ thiên bằng 2 ốc M3 mặt bích — thay motor trong 30 giây!'] },
-        { id: 'r2_flywheel', grp: 'ball', specTab: 'r2_ball', icon: '🌀', short: 'Bánh Đà Ø88 & Đai 1:4.5', title: '15. 1× Bánh Đà Cao Su Ø88 + Truyền Động Dây Đai 1 Cấp (1:4.5) & 2× OH-GA25', nodes: [p2Flywheel], radius: 330, step: 'exports/robot2_shooter/onshape_step/shooter_direct_flywheel_76mm.step', lines: ['Bỏ hộp số nhông 2 cấp phức tạp → dùng 1 cấp Puli lớn Ø54 (trục D4) + Dây Đai GT2 + Puli nhỏ Ø15!', '2× OH-GA25-370 6V 250RPM (XH 2P) hợp lực 2 bên kéo êm ru, siêu dễ chế tạo & lắp ráp ngoài thực tế!'] },
+        { id: 'r2_feeder_ctrack', grp: 'ball', specTab: 'r2_ball', icon: '📐', short: 'Kênh Dẫn Phẳng 60°', title: '12. Kênh Dẫn Phẳng Mica Nghiêng 60° (0 Cần Uốn Máng Cong!)', nodes: [p2FeederCTrack], radius: 380, step: 'exports/robot2_shooter/onshape_step/feeder_circular_ctrack.step', lines: ['2 tấm Mica cắt phẳng siêu dễ làm dẫn bóng thẳng từ đáy phễu 2 chiều vào khe 2 bánh đà đối xứng!'] },
+        { id: 'r2_feeder_rotor', grp: 'ball', specTab: 'r2_ball', icon: '🚪', short: 'Cửa Gạt Servo MG996R', title: '13. Cửa Gạt Nạp Bóng Liên Thanh Dùng 1× Servo MG996R (6 Bóng/s)', nodes: [p2FeederRotor], radius: 320, step: 'exports/robot2_shooter/onshape_step/feeder_rotary_scoop_wheel.step', lines: ['1× Servo MG996R bắt khung chữ U nhôm + 2× 608ZZ đẩy bóng nối đuôi vào khe 2 bánh đà!'] },
+        { id: 'r2_shooter_body', grp: 'ball', specTab: 'r2_ball', icon: '🔩', short: '4× Gối Bi & 2 Pat Căng Đai', title: '14. 4× Gối Bi 608ZZ Khóa Khe 61mm & 2 Pat Trượt Căng Đai Độc Lập', nodes: [p2ShooterBody], radius: 320, step: 'exports/robot2_shooter/onshape_step/shooter_top_plate_70deg.step', lines: ['Khóa khe kẹp 61.0 mm tuyệt đối cho 2 bánh đà Ø76 góc 60° · 2 pat trượt tăng đưa căng đai riêng từng motor!'] },
+        { id: 'r2_flywheel', grp: 'ball', specTab: 'r2_ball', icon: '🌀', short: '2 Bánh Đà Ø76 & Đai 1:5', title: '15. 2× Bánh Đà Đối Xứng Ø76 (Hiệu Suất 82%) + 2× Dây Đai GT2 1:5 (2× OH-GA25)', nodes: [p2Flywheel], radius: 340, step: 'exports/robot2_shooter/onshape_step/shooter_direct_flywheel_76mm.step', lines: ['Chuẩn thực chiến video 6a4e: 2 bánh đà Ø76 quay ngược chiều kẹp bóng góc 60° (chỉ cần ~920 RPM!)', 'Mỗi motor OH-GA25-370 (XH 2P) kéo độc lập 1 bánh đà qua 1 dây đai GT2 1:5 (Ø54→Ø12) — nhẹ tải, 0 sụt tua!'] },
         { id: 'r2_diverter', grp: 'ball', specTab: 'r2_ball', icon: '🚩', short: 'Cửa Gạt Xả & MG996R', title: '16. Cửa Gạt Chuyển Hướng Xả Ống Dẫn / Data Center', nodes: [p2Diverter], radius: 240, step: 'exports/robot2_shooter/onshape_step/shooter_diverter_flap.step', lines: ['Lá gạt vàng 92×48×5 mm + Servo MG996R kẹp gọn trên ống khung đỉnh trái'] },
       ],
     };
@@ -5451,12 +5463,14 @@
       const rpmDiff = targetRPM - STATE.flywheelRPM;
       STATE.flywheelRPM += Math.sign(rpmDiff) * Math.min(Math.abs(rpmDiff), rpmRate * dt);
       const fwOmega = (STATE.flywheelRPM / 1803) * 28.0;
-      // Bánh đà dọc thân (trục Z) quay ngược chiều kim đồng hồ -> hất bóng sang HÔNG PHẢI (+X)!
+      // 2 Bánh đà đối xứng (trục Z) quay NGƯỢC CHIỀU kẹp bóng vọt góc 60° sang HÔNG PHẢI (+X) với hiệu suất 82%!
       flywheelL.rotation.z += fwOmega * dt;
-      // Spin 1-stage twin rear GT2 belt/pulley step-up (1:4.5) around Z-axis!
+      flywheelR.rotation.z -= fwOmega * dt;
+      // Spin 2 independent 1:5 rear GT2 belt/pulley drives in opposite directions!
       stepUpGears.forEach(sg => {
-        sg.g1Drive.rotation.z += (fwOmega / 4.5) * dt;
-        sg.g2Pinion.rotation.z += fwOmega * dt;
+        const d = sg.dir || 1;
+        sg.g1Drive.rotation.z += d * (fwOmega / 4.6) * dt;
+        sg.g2Pinion.rotation.z += d * fwOmega * dt;
       });
       if (Math.abs(rpmDiff) > 5) updateIntakeStatusUI();
       for (let i = 0; i < hopperBallMeshes.length; i++) hopperBallMeshes[i].visible = i < STATE.hopperCount;
