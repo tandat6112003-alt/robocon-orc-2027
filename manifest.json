@@ -1,0 +1,18 @@
+{
+  "name": "Siêu Đấu Trường Robocon ORC 2027 3D",
+  "short_name": "Robocon ORC",
+  "description": "Mô phỏng thi đấu Robocon ORC 2027 3D hỗ trợ Đấu Online PvP trên Máy tính, Điện thoại và iPad.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
